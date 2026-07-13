@@ -383,6 +383,29 @@ paths:
   It is the companion to the `mouseEntered` restore (which only covers cross-the-boundary re-entry).
   Like the cursor-focus case, this input plumbing is not accessibility-observable and is verified by hand,
   not a UI test.
+- **The hovered-URL banner (`MOUSE_OVER_LINK`) is a `detailPane` overlay on the search-bar pattern.**
+  `GHOSTTY_ACTION_MOUSE_OVER_LINK` carries the URL under the ⌘-hovered link as a LENGTH-DELIMITED Zig
+  slice (like `open_url`: honor `.len`, never `String(cString:)`); an empty slice means the pointer left
+  the link.
+  The `GhosttyCallbacks` arm copies before the main hop and delivers via `GhosttySurfaceView.onHoverUrlChange`
+  (the `onSearch*` closure pattern; nil'ed in `destroySurface` — it captures the store).
+  `wireHoverUrl` (all four session factories: main/split/overlay/scratch) writes `Session.hoverUrl`
+  (ephemeral, never persisted); the quick terminal is session-less and deliberately NOT wired.
+  SETS are gated on `deckVisible` — tracking areas are GEOMETRIC (delivered to every overlapping owner
+  regardless of z-order, the same fact behind the drag-and-drop gate), so a hidden deck surface under
+  the pointer can report a link too; CLEARS pass unconditionally so a stale banner can't stick.
+  The banner (`URLHoverBanner` + `hoverUrlLayer` in `WindowContentView+DetailOverlays.swift`) attaches
+  as `.overlay(alignment: .bottom)` on `detailPane` — NEVER inside `sessionDetail`/HSplitView (the
+  overrun rule), exactly like the search bar — and hides while zoom or the dashboard is up.
+  It side-flips on hover like Ghostty.app's; that is safe because a hit-testable banner above the
+  terminal does not steal the surface's geometric `mouseMoved`/`mouseExited`.
+  Clear points (each covered by a host-free unit test): the empty MOUSE_OVER_LINK (the normal path),
+  `mouseExited`'s direct `onHoverUrlChange?(nil)` (belt-and-suspenders next to its `-1,-1` report),
+  `selectSession` (a keyboard switch moves no mouse, so no clear would ever arrive for the left session),
+  and every teardown that frees a surface which can no longer emit the clear —
+  `closeSplit`/`closePrimaryPane`/`closeOverlay`/`closeScratch`.
+  Control-API keep-in-sync: EXEMPT — ephemeral mouse-hover state, pure visual chrome (the
+  tooltip-glyph precedent).
 - **OSC 52 clipboard access is gated in OUR callbacks, not by a ghostty-internal dialog.**
   A program reading (`\e]52;c;?\a`) or writing (`\e]52;c;<base64>\a`) the system clipboard reaches agterm
   through `read_clipboard_cb`/`confirm_read_clipboard_cb` and `write_clipboard_cb` (`GhosttyCallbacks`).

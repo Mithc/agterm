@@ -221,6 +221,12 @@ public final class Session: Identifiable {
     /// nil when none is selected. Observed + written directly. Ephemeral, never persisted.
     public var searchSelected: Int?
 
+    /// The URL under the ⌘-hovered link in any of this session's surfaces, from libghostty's
+    /// `MOUSE_OVER_LINK` action (nil when the pointer is not on a link). Backs the bottom URL banner.
+    /// Observed + written directly by the surface factories' hover callback, cleared on session switch
+    /// and pane/overlay/scratch teardown. Ephemeral, never persisted (absent from `snapshot()`).
+    public var hoverUrl: String?
+
     /// The surface that owns the open search bar — the focused searchable pane at the time search opened.
     /// Pinned here so the bar's needle/navigate/close drive the SAME surface that opened search even if
     /// split focus moves afterwards (otherwise re-resolving `activeSurface` would strand the original pane

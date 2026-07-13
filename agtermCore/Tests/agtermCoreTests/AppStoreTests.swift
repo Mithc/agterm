@@ -143,6 +143,23 @@ struct AppStoreTests {
         #expect(store.selectedSessionID == a.id)
     }
 
+    @Test func selectSessionClearsPreviousSessionHoverUrl() {
+        let store = makeStore()
+        let ws = store.addWorkspace(name: "work")
+        let a = store.addSession(toWorkspace: ws.id, cwd: "/a")!
+        let b = store.addSession(toWorkspace: ws.id, cwd: "/b")!
+        store.selectSession(a.id)
+        // a keyboard switch doesn't move the mouse, so no MOUSE_OVER_LINK clear arrives for the session
+        // being left — the store drops its banner on the way out.
+        a.hoverUrl = "https://example.com"
+        store.selectSession(b.id)
+        #expect(a.hoverUrl == nil)
+        // re-selecting the SAME session must not clear a live banner.
+        b.hoverUrl = "https://example.org"
+        store.selectSession(b.id)
+        #expect(b.hoverUrl == "https://example.org")
+    }
+
     @Test func selectSessionClearsOnlyItsUnseenBadge() {
         let store = makeStore()
         let ws = store.addWorkspace(name: "work")

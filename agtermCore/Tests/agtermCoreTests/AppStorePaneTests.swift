@@ -869,4 +869,58 @@ struct AppStorePaneTests {
         #expect(store.closeScratch(session.id) == true)
         #expect(session.agentIndicator.status == .blocked)
     }
+
+    // MARK: - hovered-URL banner clears on teardown
+
+    // a torn-down surface can never emit the empty MOUSE_OVER_LINK that would clear a banner it owned
+    // (the surviving surfaces' own over_link is untouched), so every pane/overlay/scratch teardown path
+    // drops the session's hoverUrl.
+
+    @Test func closeSplitClearsHoverUrl() {
+        let store = makeStore()
+        let ws = store.addWorkspace(name: "work")
+        let session = store.addSession(toWorkspace: ws.id, cwd: "/a")!
+        session.splitSurface = SpySurface()
+        session.isSplit = true
+        session.hasSplit = true
+        session.hoverUrl = "https://example.com"
+        store.closeSplit(session.id)
+        #expect(session.hoverUrl == nil)
+    }
+
+    @Test func closePrimaryPaneClearsHoverUrlOnPromotedSession() {
+        let store = makeStore()
+        let ws = store.addWorkspace(name: "work")
+        let session = store.addSession(toWorkspace: ws.id, cwd: "/a")!
+        session.surface = SpySurface()
+        session.splitSurface = SpySurface()
+        session.isSplit = true
+        session.hasSplit = true
+        session.hoverUrl = "https://example.com"
+        store.closePrimaryPane(session.id)
+        #expect(store.session(withID: session.id) != nil) // session survives via promotion
+        #expect(session.hoverUrl == nil)
+    }
+
+    @Test func closeOverlayClearsHoverUrl() {
+        let store = makeStore()
+        let ws = store.addWorkspace(name: "work")
+        let session = store.addSession(toWorkspace: ws.id, cwd: "/a")!
+        #expect(store.openOverlay(session.id, command: "htop") == true)
+        session.overlaySurface = SpySurface()
+        session.hoverUrl = "https://example.com"
+        #expect(store.closeOverlay(session.id) == true)
+        #expect(session.hoverUrl == nil)
+    }
+
+    @Test func closeScratchClearsHoverUrl() {
+        let store = makeStore()
+        let ws = store.addWorkspace(name: "work")
+        let session = store.addSession(toWorkspace: ws.id, cwd: "/a")!
+        session.scratchActive = true
+        session.scratchSurface = SpySurface()
+        session.hoverUrl = "https://example.com"
+        #expect(store.closeScratch(session.id) == true)
+        #expect(session.hoverUrl == nil)
+    }
 }

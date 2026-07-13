@@ -304,6 +304,9 @@ public final class AppStore {
         if let sessionID, session(withID: sessionID) == nil { return }
         let previous = selectedSessionID
         selectedSessionID = sessionID
+        // a keyboard switch doesn't move the mouse, so no MOUSE_OVER_LINK clear ever arrives for the
+        // session being left — drop its hovered-URL banner here or it reappears stale on return.
+        if let previous, previous != sessionID { session(withID: previous)?.hoverUrl = nil }
         if let selectionIDs {
             setSidebarSelection(selectionIDs)
         } else {

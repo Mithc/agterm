@@ -313,10 +313,12 @@ struct WindowContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 // the overlay renders in-deck inside `sessionDetail` (`overlayPanel`), not at this
                 // `detailPane` level.
-                // the search bar, anchored at the `detailPane` level (never inside `sessionDetail`'s
-                // HSplitView ZStack) so toggling it can't overrun the NSSplitView up into the titlebar.
-                // Sits at the top-right of the detail area, like a standard find bar.
+                // the search bar and hovered-URL banner, anchored at the `detailPane` level (never inside
+                // `sessionDetail`'s HSplitView ZStack) so toggling them can't overrun the NSSplitView up
+                // into the titlebar. The bar sits top-right like a standard find bar; the banner sits at
+                // the bottom like Ghostty.app's. Both live in WindowContentView+DetailOverlays.swift.
                 .overlay(alignment: .topTrailing) { searchBarLayer }
+                .overlay(alignment: .bottom) { hoverUrlLayer }
         }
     }
 
@@ -545,30 +547,6 @@ struct WindowContentView: View {
         // when no overlay is up the panel is an empty full-frame GeometryReader — make it inert so it never
         // intercepts clicks meant for the pane(s).
         .allowsHitTesting(isActive && session.overlayActive && deckHostsSurface(session: session, surface: .overlay))
-    }
-
-    /// The terminal search bar, attached as a top-aligned `.overlay` on `detailPane` — NOT inside any
-    /// session's `sessionDetail`/HSplitView ZStack, so toggling it never perturbs the split and overruns the
-    /// NSSplitView into the titlebar. Shown only while zoom is off and the active session's `searchActive`
-    /// is set; the needle binding drives the query through `actions.updateSearchNeedle`.
-    @ViewBuilder private var searchBarLayer: some View {
-        if terminalZoom.target == nil, let session = store.activeSession, session.searchActive {
-            TerminalSearchBar(
-                needle: Binding(
-                    get: { session.searchNeedle },
-                    // updateSearchNeedle is the single writer of the active session's searchNeedle.
-                    set: { actions.updateSearchNeedle($0) }
-                ),
-                displayText: session.searchDisplayText,
-                onNext: { actions.navigateSearch(.next) },
-                onPrevious: { actions.navigateSearch(.previous) },
-                onClose: { actions.endSearch() },
-                chromeText: chromeText,
-                terminalColor: terminalColor
-            )
-            .padding(.top, 8)
-            .padding(.trailing, 8)
-        }
     }
 
     /// Mutes the inactive split pane's TEXT so the active pane stands out, WITHOUT darkening the

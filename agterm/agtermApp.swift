@@ -237,6 +237,7 @@ struct agtermApp: App {
         view.onUserInput = { store.noteUserActivity() }
         view.onFontSizeChange = { store.setFontSize(sessionID, $0) }
         Self.wireSearchCallbacks(view, store: store, sessionID: sessionID, library: library)
+        Self.wireHoverUrl(view, store: store, sessionID: sessionID)
         return view
     }
 
@@ -334,6 +335,22 @@ struct agtermApp: App {
         view.onSearchSelected = { selected in store.session(withID: sessionID)?.searchSelected = selected }
     }
 
+    /// Wire the hovered-link URL feed (MOUSE_OVER_LINK) to the owning session's `hoverUrl`, backing the
+    /// bottom URL banner. Shared by all four session surface factories (main/split/overlay/scratch) —
+    /// whichever of the session's surfaces the pointer is over writes the same field, and the mouse is
+    /// only ever over one. Quick terminal is session-less and deliberately not wired (no banner there).
+    @MainActor
+    private static func wireHoverUrl(_ view: GhosttySurfaceView, store: AppStore, sessionID: UUID) {
+        view.onHoverUrlChange = { [weak view] url in
+            // gate SETS on the surface being on screen: tracking areas are GEOMETRIC (delivered to every
+            // overlapping owner regardless of z-order — the same fact behind the drag-and-drop
+            // `deckVisible` gate), so a hidden deck surface under the pointer can report a link too.
+            // CLEARS pass unconditionally so a stale banner can never stick.
+            if url != nil, view?.deckVisible != true { return }
+            store.session(withID: sessionID)?.hoverUrl = url
+        }
+    }
+
     /// Wire the pane-scoped keystroke-clear: `keyDown` fires `onUserInputClearsStatus` unconditionally, and
     /// this closure clears the status back to idle ONLY when the host-free `AgentIndicator.clearedBy(pane:isInterrupt:)`
     /// says the keystroke's OWN pane owns the current status — so a block set from a background pane survives
@@ -395,6 +412,7 @@ struct agtermApp: App {
         Self.wireStatusClear(view, store: store, sessionID: sessionID)
         view.onUserInput = { store.noteUserActivity() }
         Self.wireSearchCallbacks(view, store: store, sessionID: sessionID, library: library)
+        Self.wireHoverUrl(view, store: store, sessionID: sessionID)
         return view
     }
 
@@ -432,6 +450,7 @@ struct agtermApp: App {
         // idle fire can't change the underlying selection (vanishing the overlay) while you type in it.
         // destroySurface nils this, breaking the store -> surface -> closure retain cycle.
         view.onUserInput = { store.noteUserActivity() }
+        Self.wireHoverUrl(view, store: store, sessionID: sessionID)
         return view
     }
 
@@ -467,6 +486,7 @@ struct agtermApp: App {
         // searchable — pinned to the same session, like the main/split panes. Unlike the overlay/quick
         // terminal, the scratch behaves like a real pane (kept alive across hides), so a bar over it is safe.
         Self.wireSearchCallbacks(view, store: store, sessionID: sessionID, library: library)
+        Self.wireHoverUrl(view, store: store, sessionID: sessionID)
         return view
     }
 

@@ -224,6 +224,28 @@ extension GhosttySurfaceView {
         guard let surface, NSEvent.pressedMouseButtons == 0 else { return }
         ghostty_surface_mouse_pos(surface, -1, -1, mods(event))
         lastReportedMousePoint = NSPoint(x: -1, y: -1)
+        // belt-and-suspenders for the URL banner: the -1,-1 report makes libghostty drop `over_link`,
+        // but whether that re-emits an EMPTY MOUSE_OVER_LINK is its internal detail — clear directly so
+        // the banner can never outlive the pointer leaving the surface. Clears are idempotent.
+        onHoverUrlChange?(nil)
+    }
+
+    // MARK: - Tracking area
+
+    func setupTrackingArea() {
+        if let existing = currentTrackingArea { removeTrackingArea(existing) }
+        let area = NSTrackingArea(
+            rect: bounds,
+            options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self
+        )
+        addTrackingArea(area)
+        currentTrackingArea = area
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        setupTrackingArea()
     }
 
     override func scrollWheel(with event: NSEvent) {

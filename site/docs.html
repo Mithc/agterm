@@ -1669,6 +1669,13 @@
               another host is ignored rather than revealed, so a stray link can't trigger a Finder network mount.
             </p>
             <p style="font-size: 15px; line-height: 1.65; color: #949ba4; margin: 16px 0 0">
+              Hovering a link with ⌘ held underlines it, switches the cursor to a pointing hand, and shows the target URL in a
+              small banner at the bottom of the terminal area — so you can see where a link leads before clicking, which matters
+              most for OSC 8 hyperlinks whose visible text differs from the target. The banner sits bottom-left and hops to the
+              other side when the pointer approaches it (the same behavior as Ghostty.app), and disappears when the pointer
+              leaves the link or ⌘ is released.
+            </p>
+            <p style="font-size: 15px; line-height: 1.65; color: #949ba4; margin: 16px 0 0">
               Open the file with <strong style="color: #e6e1d7">File ▸ Edit ghostty.conf…</strong> (a 95% editor overlay, same as
               Edit Keymap). Apply edits made elsewhere with <strong style="color: #e6e1d7">File ▸ Reload Config</strong> or
               <span style="font-family: &quot;JetBrains Mono&quot;, monospace; color: #cbc6bc">agtermctl config reload</span>. A

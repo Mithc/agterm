@@ -63,6 +63,10 @@ extension AppStore {
         // a search bar pinned to the torn-down split surface would otherwise stay stuck (the weak
         // `searchSurface` zeroes but `searchActive` stays true), so reset search on the surviving session.
         session.clearSearch()
+        // the torn-down pane can't emit the empty MOUSE_OVER_LINK that would clear a banner it owned —
+        // the surviving pane's own over_link is untouched (null), so no clear ever arrives. Same on every
+        // teardown path below.
+        session.hoverUrl = nil
         // the split (right) pane owned any `.right`-tagged block; with it gone the surviving main pane can
         // never keystroke-clear that tag, so clear it here (mirrors the search reset above).
         clearIndicatorOwnedByPane(.right, of: session)
@@ -118,6 +122,7 @@ extension AppStore {
         if session.searchSurface == nil || session.searchSurface === priorPrimary {
             session.clearSearch()
         }
+        session.hoverUrl = nil // the exiting primary's banner; the promoted survivor gets its own events
         // migrate the agent-status identity like the cwd/title above: the exited primary owned any
         // `.left`/nil-tagged block, which dies with it (clear); a `.right`-tagged block belonged to the
         // promoted survivor and FOLLOWS it into the main slot — re-tag to `.left` so the `tree` (which now
@@ -209,6 +214,7 @@ extension AppStore {
         session.overlayWait = false
         session.overlaySizePercent = nil
         session.overlayBackgroundColor = nil
+        session.hoverUrl = nil // a banner owned by the torn-down overlay surface can't be cleared by it anymore
         return true
     }
 
@@ -237,6 +243,7 @@ extension AppStore {
         clearIndicatorOwnedByPane(.scratch, of: session)
         scratch.teardown()
         session.scratchSurface = nil
+        session.hoverUrl = nil // a banner owned by the torn-down scratch surface can't be cleared by it anymore
         return true
     }
 }

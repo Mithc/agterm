@@ -133,6 +133,19 @@ final class GhosttyCallbacks: @unchecked Sendable {
             let shape = action.action.mouse_shape
             DispatchQueue.main.async { view.applyMouseShape(shape) }
             return true
+        case GHOSTTY_ACTION_MOUSE_OVER_LINK:
+            // the pointer entered (non-empty) or left (empty slice) a detected link with ⌘ held — the
+            // hovered-URL feed behind the bottom banner. same LENGTH-DELIMITED Zig-slice contract as
+            // OPEN_URL below: copy synchronously honoring `.len`, never String(cString:).
+            guard let view = surfaceView(from: target) else { return true }
+            let overLink = action.action.mouse_over_link
+            let url: String? = overLink.url.flatMap { ptr in
+                overLink.len > 0
+                    ? String(decoding: UnsafeRawBufferPointer(start: ptr, count: Int(overLink.len)), as: UTF8.self)
+                    : nil
+            }
+            DispatchQueue.main.async { view.onHoverUrlChange?(url) }
+            return true
         case GHOSTTY_ACTION_OPEN_URL:
             // a click opened a detected link / OSC-8 hyperlink. copy the URL out of the LENGTH-DELIMITED C
             // buffer synchronously (only valid for this call; `open_url.url` is NOT NUL-terminated — it is a

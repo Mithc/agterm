@@ -147,6 +147,12 @@ final class GhosttySurfaceView: NSView, TerminalSurface {
     /// the main/split surface factory.
     var onSearchSelected: ((Int?) -> Void)?
 
+    /// Called on the main actor with the URL under the ⌘-hovered link (MOUSE_OVER_LINK), or nil when the
+    /// pointer leaves the link (libghostty reports an empty slice). The factories wire this to the owning
+    /// session's `hoverUrl` for the bottom URL banner. Set by the main/split/overlay/scratch factories;
+    /// nil'ed in `destroySurface` (captures the store).
+    var onHoverUrlChange: ((String?) -> Void)?
+
     /// Heap buffers backing the `const char*` fields of the surface config —
     /// notably `initial_input`, which libghostty writes to the pty
     /// asynchronously after the child spawns, so the buffer must outlive
@@ -278,7 +284,7 @@ final class GhosttySurfaceView: NSView, TerminalSurface {
     var _selectedRange = NSRange(location: NSNotFound, length: 0)
     var keyTextAccumulator: [String] = []
     var currentKeyEvent: NSEvent?
-    private var currentTrackingArea: NSTrackingArea?
+    var currentTrackingArea: NSTrackingArea?
 
     /// The mouse-cursor shape libghostty last requested for this surface (`GHOSTTY_ACTION_MOUSE_SHAPE`):
     /// the I-beam over the grid, the pointing hand over a detected link / OSC-8 hyperlink, resize/crosshair
@@ -855,6 +861,7 @@ final class GhosttySurfaceView: NSView, TerminalSurface {
         onSearchEnd = nil
         onSearchTotal = nil
         onSearchSelected = nil
+        onHoverUrlChange = nil
     }
 
     /// `TerminalSurface` conformance: the model calls this when the owning
@@ -974,23 +981,5 @@ final class GhosttySurfaceView: NSView, TerminalSurface {
             if !suppressFocusChange { onFocusChange?(false) }
         }
         return result
-    }
-
-    // MARK: - Tracking area
-
-    private func setupTrackingArea() {
-        if let existing = currentTrackingArea { removeTrackingArea(existing) }
-        let area = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
-            owner: self
-        )
-        addTrackingArea(area)
-        currentTrackingArea = area
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        setupTrackingArea()
     }
 }
