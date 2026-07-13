@@ -1673,7 +1673,11 @@
               small banner at the bottom of the terminal area — so you can see where a link leads before clicking, which matters
               most for OSC 8 hyperlinks whose visible text differs from the target. The banner sits bottom-left and hops to the
               other side when the pointer approaches it (the same behavior as Ghostty.app), and disappears when the pointer
-              leaves the link or ⌘ is released.
+              leaves the link or ⌘ is released. It works in every terminal surface — panes, splits, overlays, the scratch, and
+              the quick terminal. Inside a program that captures the mouse (tmux with
+              <span style="font-family: &quot;JetBrains Mono&quot;, monospace; color: #cbc6bc">mouse on</span>, Claude Code, vim),
+              link handling belongs to that program — hold ⇧ as well (⌘⇧-hover, ⌘⇧-click) to bypass the capture and use the
+              terminal's links there.
             </p>
             <p style="font-size: 15px; line-height: 1.65; color: #949ba4; margin: 16px 0 0">
               Open the file with <strong style="color: #e6e1d7">File ▸ Edit ghostty.conf…</strong> (a 95% editor overlay, same as

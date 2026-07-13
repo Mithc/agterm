@@ -150,6 +150,9 @@ extension WindowContentView {
                 (session.searchSurface as? GhosttySurfaceView)?.endSearch()
             }
             if quickTerminal.isVisible { quickTerminal.hide() }
+            // drop the hovered-URL banner state, not just hide it (hoverUrlLayer already gates on
+            // dashboard-closed): the stale URL would otherwise flash back for a beat on dashboard exit.
+            store.activeSession?.hoverUrl = nil
             // the session switcher is app-global and renders in the FRONTMOST window (like the palette above),
             // so only that window's dashboard may cancel it — a control-driven dashboard of a background window
             // must not abort an in-progress Ctrl-Tab in the frontmost window.

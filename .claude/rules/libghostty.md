@@ -390,7 +390,12 @@ paths:
   The `GhosttyCallbacks` arm copies before the main hop and delivers via `GhosttySurfaceView.onHoverUrlChange`
   (the `onSearch*` closure pattern; nil'ed in `destroySurface` — it captures the store).
   `wireHoverUrl` (all four session factories: main/split/overlay/scratch) writes `Session.hoverUrl`
-  (ephemeral, never persisted); the quick terminal is session-less and deliberately NOT wired.
+  (ephemeral, never persisted).
+  The QUICK terminal is session-less, so its `surface()` factory wires the closure to the controller's
+  own observable `hoverUrl` instead (`QuickTerminalController` — the controller-side mirror of
+  `Session.hoverUrl`), rendered inside the quick panel's clip in `quickTerminalOverlay` with the same
+  `URLHoverBanner` + theme colors; `hide()`/`toggle()`/`handleShellExit` clear it (hiding unmounts the
+  surface, so no clear event can arrive; no `deckVisible` gate — an unmounted NSView gets no tracking).
   SETS are gated on `deckVisible` — tracking areas are GEOMETRIC (delivered to every overlapping owner
   regardless of z-order, the same fact behind the drag-and-drop gate), so a hidden deck surface under
   the pointer can report a link too; CLEARS pass unconditionally so a stale banner can't stick.
@@ -399,11 +404,21 @@ paths:
   overrun rule), exactly like the search bar — and hides while zoom or the dashboard is up.
   It side-flips on hover like Ghostty.app's; that is safe because a hit-testable banner above the
   terminal does not steal the surface's geometric `mouseMoved`/`mouseExited`.
-  Clear points (each covered by a host-free unit test): the empty MOUSE_OVER_LINK (the normal path),
+  Clear points: the empty MOUSE_OVER_LINK (the normal path),
   `mouseExited`'s direct `onHoverUrlChange?(nil)` (belt-and-suspenders next to its `-1,-1` report),
+  the surface's OWN window resigning key (`observeKeyWindowChanges` — ⌘-tab away with the pointer
+  parked on a link fires no mouseExited; identity-gated via `ObjectIdentifier` so another window's
+  resign can't clear a banner it doesn't own),
+  zoom/dashboard ENTER (`handleZoomTargetChange`/`handleDashboardOpenChange` — the layer gate alone
+  would flash the stale URL back on exit),
   `selectSession` (a keyboard switch moves no mouse, so no clear would ever arrive for the left session),
   and every teardown that frees a surface which can no longer emit the clear —
-  `closeSplit`/`closePrimaryPane`/`closeOverlay`/`closeScratch`.
+  `closeSplit`/`closePrimaryPane`/`closeOverlay`/`closeScratch` (each teardown/selectSession clear is
+  covered by a host-free unit test; the window/zoom/dashboard/quick clears are app-side, verified by hand).
+  In a mouse-reporting program (tmux `mouse on`, Claude Code, vim) libghostty deliberately suppresses
+  link hover/click entirely — the events belong to the program; ⇧ (`⌘⇧-hover`/`⌘⇧-click`) bypasses the
+  capture, so the banner works there too.
+  This is upstream behavior identical in Ghostty.app, NOT an agterm bug — do not "fix" it.
   Control-API keep-in-sync: EXEMPT — ephemeral mouse-hover state, pure visual chrome (the
   tooltip-glyph precedent).
 - **OSC 52 clipboard access is gated in OUR callbacks, not by a ghostty-internal dialog.**

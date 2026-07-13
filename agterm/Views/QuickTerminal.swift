@@ -17,6 +17,12 @@ final class QuickTerminalController {
     /// Whether the overlay is shown. Observed, so `WindowContentView` shows/hides the overlay.
     private(set) var isVisible = false
 
+    /// The URL under the ⌘-hovered link in the quick terminal (MOUSE_OVER_LINK), or nil when the
+    /// pointer is not on a link. Observed, so `WindowContentView` shows the banner inside the overlay
+    /// panel. The quick terminal is session-less, so this is the controller-side mirror of
+    /// `Session.hoverUrl`; cleared on hide (hiding doesn't move the mouse, so no clear event arrives).
+    private(set) var hoverUrl: String?
+
     /// The long-lived quick-terminal surface, created lazily on first show and kept across
     /// hide/show so the shell survives. `@ObservationIgnored`: the overlay pulls it imperatively
     /// (like a session owns its surface), nothing in SwiftUI observes the view itself.
@@ -38,12 +44,18 @@ final class QuickTerminalController {
     /// factories), which `destroySurface` nils on teardown.
     @ObservationIgnored var onUserInput: (() -> Void)?
 
-    /// Toolbar-button action: show if hidden, hide if visible.
-    func toggle() { isVisible.toggle() }
+    /// Toolbar-button action: show if hidden, hide if visible (routed through `hide()` so the
+    /// hovered-URL banner is dropped on the way out, same as an explicit hide).
+    func toggle() { isVisible ? hide() : show() }
 
     func show() { isVisible = true }
 
-    func hide() { isVisible = false }
+    func hide() {
+        isVisible = false
+        // hiding doesn't move the mouse, so no empty MOUSE_OVER_LINK will ever arrive for the now
+        // unmounted surface — drop the banner here or it reappears stale on the next show.
+        hoverUrl = nil
+    }
 
     /// The existing quick-terminal surface, or nil — does NOT create one (unlike `surface()`), so
     /// a settings broadcast can reach it without spawning a shell.
@@ -56,6 +68,10 @@ final class QuickTerminalController {
         let view = GhosttySurfaceView(workingDirectory: cwdProvider(), env: envProvider())
         view.onExit = { [weak self] in self?.handleShellExit() }
         view.onUserInput = onUserInput // note activity so typing here resets the window's auto-follow timer
+        // the session-less analogue of wireHoverUrl: the hovered-link URL feeds the controller, not a
+        // Session. No deckVisible gate — the surface is only mounted while the overlay is shown, and an
+        // unmounted NSView receives no tracking events. destroySurface nils this on teardown.
+        view.onHoverUrlChange = { [weak self] url in self?.hoverUrl = url }
         surfaceView = view
         return view
     }
@@ -75,7 +91,7 @@ final class QuickTerminalController {
     /// The quick-terminal shell exited: hide the overlay and tear down the surface so the next
     /// show spawns a fresh shell (the surface, not the overlay, owns the shell).
     private func handleShellExit() {
-        isVisible = false
+        hide() // also drops the hovered-URL banner — the exiting surface can't clear it anymore
         surfaceView?.teardown()
         surfaceView = nil
     }

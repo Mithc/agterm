@@ -323,7 +323,11 @@ final class GhosttySurfaceView: NSView, TerminalSurface {
         let center = NotificationCenter.default
         for name in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification] {
             let becameKey = name == NSWindow.didBecomeKeyNotification
-            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                // read the window BEFORE the actor hop: a non-Sendable Notification can't cross into the
+                // assumeIsolated region under Swift 6 (the same constraint the ControlServer geometry
+                // observers hit) — the object is only compared by IDENTITY, and ObjectIdentifier is Sendable.
+                let resigned = (note.object as? NSWindow).map(ObjectIdentifier.init)
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.updateGhosttyFocus()
@@ -333,6 +337,13 @@ final class GhosttySurfaceView: NSView, TerminalSurface {
                     // first responder never resigned while agterm was backgrounded, so no focus transition
                     // fires on return, leaving the badge stuck until you switch sessions and back.
                     if becameKey { self.clearUnseenOnRefocus() }
+                    // MY window resigning key (⌘-tab away, another window raised) with the pointer parked
+                    // on a link never fires mouseExited, so the hovered-URL banner would stick — drop it
+                    // directly, like the mouseExited belt-and-suspenders. Gated to THIS surface's window so
+                    // another window's resign can't clear a banner it doesn't own.
+                    if !becameKey, let window = self.window, resigned == ObjectIdentifier(window) {
+                        self.onHoverUrlChange?(nil)
+                    }
                 }
             }
             focusObservers.append(token)

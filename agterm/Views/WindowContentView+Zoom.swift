@@ -53,6 +53,10 @@ extension WindowContentView {
             if let session = store.activeSession, session.searchActive {
                 (session.searchSurface as? GhosttySurfaceView)?.endSearch()
             }
+            // drop the hovered-URL banner state, not just hide it (hoverUrlLayer already gates on
+            // zoom-closed): entering zoom moves no mouse, so no clear event arrives, and the stale
+            // URL would flash back for a beat on zoom exit.
+            store.activeSession?.hoverUrl = nil
             if case let .session(sessionID, surface) = new {
                 if quickTerminal.isVisible { quickTerminal.hide() }
                 if let session = store.session(withID: sessionID) {

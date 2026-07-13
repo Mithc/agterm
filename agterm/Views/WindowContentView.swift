@@ -855,6 +855,16 @@ struct WindowContentView: View {
                         // is translucent (its ghostty surface draws transparent under background-opacity=0).
                         .background(terminalColor)
                         .clipShape(RoundedRectangle(cornerRadius: 12))
+                        // the hovered-URL banner, inside the panel's clip so it reads as the quick
+                        // terminal's own chrome — the session-less sibling of `hoverUrlLayer` (the
+                        // controller mirrors `Session.hoverUrl`), same view, same theme colors.
+                        .overlay(alignment: .bottom) {
+                            if let url = quickTerminal.hoverUrl {
+                                URLHoverBanner(url: url, chromeText: chromeText, terminalColor: terminalColor)
+                                    .padding(.horizontal, 8)
+                                    .padding(.bottom, 8)
+                            }
+                        }
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
                                 .strokeBorder(Color.white.opacity(0.18), lineWidth: 1)
