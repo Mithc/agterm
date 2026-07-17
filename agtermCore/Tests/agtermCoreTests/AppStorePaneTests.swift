@@ -876,6 +876,20 @@ struct AppStorePaneTests {
     // (the surviving surfaces' own over_link is untouched), so every pane/overlay/scratch teardown path
     // drops the session's hoverUrl.
 
+    @Test func toggleSplitClearsHoverUrlOnBothTransitions() {
+        let store = makeStore()
+        let ws = store.addWorkspace(name: "work")
+        let session = store.addSession(toWorkspace: ws.id, cwd: "/a")!
+        // the toggle re-hosts the pane(s), pulling the surface out from under a parked pointer — the
+        // banner must drop on BOTH the show and the hide transition.
+        session.hoverUrl = "https://example.com"
+        store.toggleSplit(session.id) // show
+        #expect(session.hoverUrl == nil)
+        session.hoverUrl = "https://example.com"
+        store.toggleSplit(session.id) // hide
+        #expect(session.hoverUrl == nil)
+    }
+
     @Test func closeSplitClearsHoverUrl() {
         let store = makeStore()
         let ws = store.addWorkspace(name: "work")

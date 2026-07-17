@@ -19,6 +19,10 @@ extension AppStore {
             session.hasSplit = true
             if isNewSplit { session.splitFocused = true }
         }
+        // the toggle re-hosts the pane(s) (HSplitView <-> standalone), pulling the surface out from
+        // under a parked pointer — no unhover event ever fires for it, so drop the banner explicitly
+        // (the same reparent rule as zoom/dashboard enter).
+        session.hoverUrl = nil
         save()
     }
 

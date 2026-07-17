@@ -111,6 +111,19 @@ refocus click is not forwarded into the pty), so the terminal is not at fault. T
 anthropics/claude-code#72188 (mouse-click variant #72273). Workaround: answer before switching away, or
 `Esc` the stuck prompt and let it re-ask.
 
+### "⌘-hover / ⌘-click links look dead inside tmux, Claude Code, or another TUI"
+
+Not a bug — the program captured the mouse. When a program enables mouse reporting (tmux with
+`mouse on`, Claude Code, vim, most agent TUIs), the terminal hands all mouse events to it and
+deliberately suppresses its own link handling: no underline on ⌘-hover, no pointing hand, no
+hovered-URL banner, and ⌘-click goes to the program instead of opening the link. Any link that does
+open on a plain click there is the program's own behavior, not agterm's. Same in Ghostty.app — the
+gating lives in libghostty, not agterm. Escape hatch: hold ⇧ as well — ⌘⇧-hover underlines and shows
+the URL banner, ⌘⇧-click opens, bypassing the mouse capture (kitty/ghostty convention). A permanent
+opt-out is `mouse-reporting = false` in `~/.config/agterm/ghostty.conf`, but that also kills the
+program's own scroll/click/selection. In a plain shell (`ls --hyperlink`, git/gh output, `less`,
+`man`) plain ⌘-hover/⌘-click work as documented.
+
 ## Reporting: decide bug vs unsupported FIRST
 
 - A **supported** thing misbehaves (a documented command/feature does the wrong thing, a crash, a parse
